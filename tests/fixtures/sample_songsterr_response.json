@@ -1,0 +1,52 @@
+{
+  "meta": {
+    "title": "Enter Sandman",
+    "artist": "Metallica"
+  },
+  "tracks": [
+    {
+      "name": "Distortion Guitar",
+      "instrumentId": 30,
+      "stringCount": 6,
+      "tuning": [40, 45, 50, 55, 59, 64],
+      "measures": [
+        {
+          "timeSignature": {"numerator": 4, "denominator": 4},
+          "beats": [
+            {
+              "duration": "q",
+              "notes": [
+                {"fret": 0, "string": 5, "velocity": 95}
+              ]
+            },
+            {
+              "duration": "q",
+              "notes": [
+                {"fret": 7, "string": 4, "velocity": 95},
+                {"fret": 5, "string": 3, "velocity": 95}
+              ]
+            },
+            {
+              "duration": "e",
+              "notes": [
+                {"fret": 0, "string": 5, "velocity": 95}
+              ]
+            },
+            {
+              "duration": "e",
+              "rest": true
+            },
+            {
+              "duration": "q",
+              "notes": [
+                {"fret": 6, "string": 4, "velocity": 95,
+                 "effects": {"hammerOn": true}}
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "tempo": 123
+}

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Songsterr to GP5 Converter</title>
+<link rel="stylesheet" href="https://unpkg.com/xp.css">
+<style>
+  body {
+    background: #008080; /* Windows 98/XP default teal, or maybe XP wallpaper color? */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+    padding: 1rem;
+  }
+  .window {
+    width: 100%;
+    max-width: 500px;
+  }
+  .status {
+    margin-top: 10px;
+    padding: 5px;
+    border: 1px inset #fff;
+    background: #fff;
+    min-height: 24px;
+    font-size: 12px;
+  }
+  .status.error { color: red; }
+  .status.success { color: green; }
+  
+  .field-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .field-row label {
+    min-width: 80px;
+  }
+  .field-row input {
+    flex: 1;
+  }
+</style>
+</head>
+<body>
+
+<div class="window">
+  <div class="title-bar">
+    <div class="title-bar-text">Songsterr to GP5 Converter</div>
+    <div class="title-bar-controls">
+      <button aria-label="Minimize"></button>
+      <button aria-label="Maximize"></button>
+      <button aria-label="Close"></button>
+    </div>
+  </div>
+  <div class="window-body">
+    <p>Enter a Songsterr tab URL to convert it to Guitar Pro 5 format.</p>
+    
+    <div class="field-row">
+      <label for="url-input">URL:</label>
+      <input type="text" id="url-input" placeholder="Drop a Songsterr link here..." />
+    </div>
+    
+    <div style="text-align: right; margin-top: 10px;">
+      <button id="convert-btn">Convert to GP5</button>
+    </div>
+
+    <div id="progress-container" style="display: none; margin-top: 10px;">
+      <label id="progress-label" for="progress-bar">Converting...</label>
+      <progress id="progress-bar" value="0" max="100" style="width: 100%; margin-top: 2px;"></progress>
+    </div>
+
+    <div class="status" id="convert-status" style="display: none;"></div>
+    
+    <hr>
+    <p style="font-size: 11px; text-align: center; margin-top: 10px;">
+        This tool is for educational purposes only.
+    </p>
+  </div>
+</div>
+
+<script>
+const URL_PATTERN = /^https?:\/\/(?:www\.)?songsterr\.com\/a\/wsa\/.+-tab-s\d+/;
+
+const $url = document.getElementById('url-input');
+const $convertBtn = document.getElementById('convert-btn');
+const $convertStatus = document.getElementById('convert-status');
+const $progressContainer = document.getElementById('progress-container');
+const $progressBar = document.getElementById('progress-bar');
+const $progressLabel = document.getElementById('progress-label');
+
+let progressInterval;
+
+function startProgress() {
+  $progressContainer.style.display = 'block';
+  $convertStatus.style.display = 'none';
+  $progressBar.value = 0;
+  let width = 0;
+  
+  clearInterval(progressInterval);
+  progressInterval = setInterval(() => {
+    if (width < 90) {
+      width += Math.random() * 5;
+      $progressBar.value = width;
+    }
+  }, 300);
+}
+
+function finishProgress() {
+  clearInterval(progressInterval);
+  $progressBar.value = 100;
+  setTimeout(() => {
+    $progressContainer.style.display = 'none';
+  }, 500);
+}
+
+function showStatus(type, msg) {
+  clearInterval(progressInterval);
+  $progressContainer.style.display = 'none';
+  $convertStatus.style.display = 'block';
+  $convertStatus.className = 'status ' + type;
+  $convertStatus.textContent = msg;
+}
+
+async function downloadGp5(url) {
+  if (!URL_PATTERN.test(url.trim())) {
+    showStatus('error', 'Invalid Songsterr URL.');
+    return;
+  }
+  $convertBtn.disabled = true;
+  startProgress();
+  
+  try {
+    const resp = await fetch('/api/convert', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({url: url.trim()})
+    });
+    
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({detail: 'Unknown error'}));
+      throw new Error(err.detail || `Server error (${resp.status})`);
+    }
+    
+    const disposition = resp.headers.get('Content-Disposition') || '';
+    const match = disposition.match(/filename="(.+?)"/);
+    const filename = match ? match[1] : 'tab.gp5';
+    
+    const blob = await resp.blob();
+    finishProgress();
+    
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(a.href);
+    
+    showStatus('success', 'Downloaded: ' + filename);
+  } catch (e) {
+    showStatus('error', 'Error: ' + e.message);
+  } finally {
+    $convertBtn.disabled = false;
+  }
+}
+
+$convertBtn.addEventListener('click', () => downloadGp5($url.value));
+$url.addEventListener('keydown', (e) => { if (e.key === 'Enter') $convertBtn.click(); });
+</script>
+
+</body>
+</html>
